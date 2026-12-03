@@ -1,0 +1,102 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #172b3a;
+  background: #f3f7fa;
+  line-height: 1.6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  width: min(100% - 2rem, 880px);
+  margin: 0 auto;
+  padding: 1.5rem 0 3rem;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #cbd8e2;
+}
+
+h1 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: clamp(1.8rem, 5vw, 2.6rem);
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+a {
+  color: #075985;
+  text-underline-offset: 0.18em;
+}
+
+label {
+  display: block;
+  margin-top: 1.5rem;
+  font-weight: 600;
+}
+
+input[type='search'] {
+  display: block;
+  width: min(100%, 32rem);
+  margin-top: 0.35rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid #8298aa;
+  border-radius: 0.5rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+
+main ul {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0;
+  list-style: none;
+}
+
+main li {
+  padding: 1.15rem;
+  border: 1px solid #cbd8e2;
+  border-radius: 0.75rem;
+  background: white;
+  overflow-wrap: anywhere;
+}
+
+main li p {
+  margin: 0.45rem 0;
+}
+
+button {
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid #075985;
+  border-radius: 0.45rem;
+  background: #075985;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #06466a;
+}
+
+:focus-visible {
+  outline: 3px solid #0369a1;
+  outline-offset: 3px;
+}
