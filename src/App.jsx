@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router-dom'
+import Tracker from './Tracker.jsx'
 
 function getShortDescription(description) {
   const template = document.createElement('template')
@@ -136,6 +137,8 @@ export default function App() {
           <Link to="/">Browse Jobs</Link>
           {' | '}
           <Link to="/shortlist">Shortlist ({savedJobs.length})</Link>
+          {' | '}
+          <Link to="/tracker">Tracker</Link>
         </nav>
 
         <Routes>
@@ -223,7 +226,7 @@ export default function App() {
     />
   }
 />
-
+        <Route path="/tracker" element={<Tracker />} />
         </Routes>
       </main>
     </BrowserRouter>
