@@ -1,6 +1,7 @@
 from datetime import date, datetime, timezone
+from pathlib import Path
 
-from flask import Flask, request
+from flask import Flask, request, send_from_directory
 
 from models import Application, FollowUpTask, ProgressSummary, db
 
@@ -255,3 +256,18 @@ def list_summaries():
     statement = db.select(ProgressSummary).order_by(ProgressSummary.id.desc())
     summaries = db.session.scalars(statement).all()
     return {"summaries": [summary_to_dict(summary) for summary in summaries]}
+
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "dist"
+
+
+@app.get("/")
+@app.get("/tracker")
+@app.get("/shortlist")
+@app.get("/jobs/<job_id>")
+def serve_frontend(job_id=None):
+    return send_from_directory(FRONTEND_DIST, "index.html")
+
+
+@app.get("/<path:filename>")
+def serve_frontend_file(filename):
+    return send_from_directory(FRONTEND_DIST, filename)
