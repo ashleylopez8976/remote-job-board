@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apiFetch } from './api.js'
 
 export default function FollowUpTasks({ applicationId }) {
   const url = `/api/applications/${applicationId}/tasks`
@@ -14,7 +15,7 @@ export default function FollowUpTasks({ applicationId }) {
 
     async function loadTasks() {
       try {
-        const response = await fetch(url, { signal: controller.signal })
+        const response = await apiFetch(url, { signal: controller.signal })
 
         if (!response.ok) {
           throw new Error('Could not load tasks.')
@@ -50,7 +51,7 @@ export default function FollowUpTasks({ applicationId }) {
         options.body = JSON.stringify(fields)
       }
 
-      const response = await fetch(requestUrl, options)
+      const response = await apiFetch(requestUrl, options)
 
       if (response.status === 204) {
         setTasks((current) => current.filter((task) => task.id !== taskId))

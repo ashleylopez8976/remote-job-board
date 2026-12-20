@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { apiFetch } from './api.js'
 
 export default function ApplicationForm({ application, onSaved, onCancel }) {
   const [saving, setSaving] = useState(false)
@@ -15,7 +16,7 @@ export default function ApplicationForm({ application, onSaved, onCancel }) {
     setError('')
 
     try {
-    const response = await fetch(url, {
+    const response = await apiFetch(url, {
         method: application ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(changes),

@@ -1,13 +1,52 @@
 from datetime import date, datetime, timezone
 from pathlib import Path
+import os
 
-from flask import Flask, request, send_from_directory
+from flask import Flask, request, send_from_directory, session
+from dotenv import load_dotenv
+from sqlalchemy.exc import IntegrityError
 
-from models import Application, FollowUpTask, ProgressSummary, db
+from models import Application, FollowUpTask, ProgressSummary, User, db
 
 app = Flask(__name__)
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///tracker.db"
+load_dotenv(Path(__file__).with_name(".env"))
+
+app.config["SQLALCHEMY_DATABASE_URI"] = os.environ["DATABASE_URL"]
+app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = (
+    os.environ.get("SESSION_COOKIE_SECURE", "false").lower() == "true"
+)
 db.init_app(app)
+
+@app.before_request
+def require_tracker_login():
+    protected_paths = ("/api/applications", "/api/summaries")
+
+    if request.path.startswith(protected_paths):
+        user_id = session.get("user_id")
+
+        if user_id is None or db.session.get(User, user_id) is None:
+            return {"error": "Authentication required."}, 401
+
+@app.before_request
+def protect_api_requests():
+    if (
+        request.path.startswith("/api/")
+        and request.method in ("POST", "PUT", "PATCH", "DELETE")
+    ):
+        if request.headers.get("X-Tracker-Request") != "1":
+            return {"error": "Invalid request header."}, 403
+
+
+def get_owned_application(application_id):
+    return db.session.scalar(
+        db.select(Application).where(
+            Application.id == application_id,
+            Application.user_id == session["user_id"],
+        )
+    )
 
 
 @app.get("/api/health")
@@ -32,12 +71,42 @@ def application_to_dict(application):
         "notes": application.notes,
     }
 
+def paginate_results(statement, key, serializer):
+    page = request.args.get("page", 1, type=int)
+    per_page = request.args.get("per_page", 10, type=int)
+
+    if page < 1 or not 1 <= per_page <= 50:
+        return {"error": "Invalid pagination parameters."}, 400
+
+    results = db.paginate(
+        statement,
+        page=page,
+        per_page=per_page,
+        error_out=False,
+    )
+
+    return {
+        key: [serializer(item) for item in results.items],
+        "pagination": {
+            "page": results.page,
+            "per_page": results.per_page,
+            "total": results.total,
+            "total_pages": results.pages,
+            "has_next": results.has_next,
+            "has_prev": results.has_prev,
+        },
+    }
+
 
 @app.get("/api/applications")
 def list_applications():
-    statement = db.select(Application).order_by(Application.id.desc())
-    applications = db.session.scalars(statement).all()
-    return {"applications": [application_to_dict(item) for item in applications]}
+    statement = db.select(Application).where(
+        Application.user_id == session["user_id"]
+    ).order_by(Application.id.desc())
+
+    return paginate_results(
+        statement, "applications", application_to_dict
+    )
 
 
 @app.post("/api/applications")
@@ -49,9 +118,9 @@ def save_application(application_id=None):
         return {"error": "Send a JSON object with the application details."}, 400
 
     if application_id is None:
-        application = Application()
+        application = Application(user_id=session["user_id"])
     else:
-        application = db.session.get(Application, application_id)
+        application = get_owned_application(application_id)
         if application is None:
             return {"error": "Application not found."}, 404
 
@@ -97,7 +166,7 @@ def save_application(application_id=None):
 
 @app.delete("/api/applications/<int:application_id>")
 def delete_application(application_id):
-    application = db.session.get(Application, application_id)
+    application = get_owned_application(application_id)
 
     if application is None:
         return {"error": "Application not found."}, 404
@@ -119,7 +188,7 @@ def task_to_dict(task):
 
 @app.get("/api/applications/<int:application_id>/tasks")
 def list_tasks(application_id):
-    application = db.session.get(Application, application_id)
+    application = get_owned_application(application_id)
 
     if application is None:
         return {"error": "Application not found."}, 404
@@ -129,7 +198,7 @@ def list_tasks(application_id):
 
 @app.post("/api/applications/<int:application_id>/tasks")
 def create_task(application_id):
-    application = db.session.get(Application, application_id)
+    application = get_owned_application(application_id)
 
     if application is None:
         return {"error": "Application not found."}, 404
@@ -161,7 +230,11 @@ def create_task(application_id):
 @app.patch("/api/applications/<int:application_id>/tasks/<int:task_id>")
 def update_task(application_id, task_id):
     task = db.session.get(FollowUpTask, task_id)
-    if task is None or task.application_id != application_id:
+    if (
+    task is None
+    or task.application_id != application_id
+    or get_owned_application(application_id) is None
+):
         return {"error": "Follow-up task not found."}, 404
 
     data = request.get_json(silent=True)
@@ -192,7 +265,11 @@ def update_task(application_id, task_id):
 @app.delete("/api/applications/<int:application_id>/tasks/<int:task_id>")
 def delete_task(application_id, task_id):
     task = db.session.get(FollowUpTask, task_id)
-    if task is None or task.application_id != application_id:
+    if (
+    task is None
+    or task.application_id != application_id
+    or get_owned_application(application_id) is None
+):
         return {"error": "Follow-up task not found."}, 404
 
     db.session.delete(task)
@@ -211,7 +288,11 @@ def summary_to_dict(summary):
 @app.post("/api/summaries")
 def generate_summary():
     status_counts = {}
-    statuses = db.session.scalars(db.select(Application.status)).all()
+    statuses = db.session.scalars(
+        db.select(Application.status).where(
+            Application.user_id == session["user_id"]
+        )
+    ).all()
 
     for status in statuses:
         status_counts[status] = status_counts.get(status, 0) + 1
@@ -220,6 +301,7 @@ def generate_summary():
         db.select(FollowUpTask, Application)
         .join(Application, FollowUpTask.application_id == Application.id)
         .where(
+            Application.user_id == session["user_id"],
             FollowUpTask.completed.is_(False),
             FollowUpTask.due_date < date.today(),
         )
@@ -238,6 +320,7 @@ def generate_summary():
     ]
 
     summary = ProgressSummary(
+        user_id=session["user_id"],
         created_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         report={
             "total_applications": len(statuses),
@@ -253,9 +336,13 @@ def generate_summary():
 
 @app.get("/api/summaries")
 def list_summaries():
-    statement = db.select(ProgressSummary).order_by(ProgressSummary.id.desc())
-    summaries = db.session.scalars(statement).all()
-    return {"summaries": [summary_to_dict(summary) for summary in summaries]}
+    statement = db.select(ProgressSummary).where(
+        ProgressSummary.user_id == session["user_id"]
+    ).order_by(ProgressSummary.id.desc())
+
+    return paginate_results(
+        statement, "summaries", summary_to_dict
+    )
 
 FRONTEND_DIST = Path(__file__).resolve().parent.parent / "dist"
 
@@ -271,3 +358,90 @@ def serve_frontend(job_id=None):
 @app.get("/<path:filename>")
 def serve_frontend_file(filename):
     return send_from_directory(FRONTEND_DIST, filename)
+
+@app.post("/api/auth/signup")
+def signup():
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return {"error": "Invalid request."}, 400
+
+    email = data.get("email", "")
+    password = data.get("password", "")
+
+    if not isinstance(email, str) or not isinstance(password, str):
+        return {"error": "Invalid email or password."}, 400
+
+    email = email.strip().lower()
+
+    if not email or "@" not in email or len(email) > 255:
+        return {"error": "Enter a valid email address."}, 400
+
+    if not 12 <= len(password) <= 128:
+        return {"error": "Password must be 12–128 characters."}, 400
+
+    user = User(email=email)
+    user.set_password(password)
+
+    try:
+        db.session.add(user)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return {"error": "Email is already registered."}, 409
+
+    session.clear()
+    session["user_id"] = user.id
+
+    return {"id": user.id, "email": user.email}, 201
+
+
+@app.post("/api/auth/login")
+def login():
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return {"error": "Invalid request."}, 400
+
+    email = data.get("email", "")
+    password = data.get("password", "")
+
+    if not isinstance(email, str) or not isinstance(password, str):
+        return {"error": "Invalid email or password."}, 400
+
+    if len(password) > 128:
+        return {"error": "Invalid email or password."}, 401
+
+    user = db.session.scalar(
+        db.select(User).where(User.email == email.strip().lower())
+    )
+
+    if user is None or not user.check_password(password):
+        return {"error": "Invalid email or password."}, 401
+
+    session.clear()
+    session["user_id"] = user.id
+
+    return {"id": user.id, "email": user.email}
+
+
+@app.post("/api/auth/logout")
+def logout():
+    if not request.is_json:
+        return {"error": "JSON request required."}, 415
+
+    session.clear()
+
+    return {"message": "Logged out successfully."}
+
+
+@app.get("/api/auth/me")
+def current_user():
+    user_id = session.get("user_id")
+    user = db.session.get(User, user_id) if user_id is not None else None
+
+    if user is None:
+        session.clear()
+        return {"error": "Authentication required."}, 401
+
+    return {"id": user.id, "email": user.email}
