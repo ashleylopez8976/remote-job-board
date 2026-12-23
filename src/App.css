@@ -182,3 +182,26 @@
     border-right-color: var(--border);
   }
 }
+
+button + button {
+  margin-left: 0.75rem;
+}
+
+form textarea {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+form button[type="submit"] {
+  display: block;
+  margin-top: 1rem;
+}
+
+button {
+  background: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+button:hover {
+  background: var(--header-color);
+}

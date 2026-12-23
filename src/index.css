@@ -170,3 +170,29 @@ h1, h2, h3 {
   position: relative;
   z-index: 1;
 }
+
+button {
+  margin: 0.5rem 0.75rem 0.5rem 0;
+}
+
+form textarea {
+  display: block;
+}
+
+form button[type="submit"] {
+  display: block;
+  margin: 1rem 0 0;
+}
+
+.forgot-password-link {
+  margin: 0.75rem 0;
+  font-size: 0.9rem;
+}
+
+.forgot-password-link a {
+  color: var(--accent-color);
+}
+
+.forgot-password-link a:hover {
+  color: var(--header-color);
+}
