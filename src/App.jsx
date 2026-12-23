@@ -146,7 +146,11 @@ export default function App() {
             path="/"
             element={
               <>
-                <h1>Remote Job Board</h1>
+                <header className="brand-header">
+                <h1 className="brand-title">Remote IQ</h1>
+                <h2 className="brand-subtitle">Remote Job Board</h2>
+                <p className="brand-tagline">Search smarter. Work anywhere.</p>
+                </header>
                 <p>Browse work-from-home job listings from Remotive.</p>
 
                 <label htmlFor="job-search">Search by job title or company</label>
@@ -187,6 +191,7 @@ export default function App() {
                     ))}
                   </ul>
                 )}
+                <p className="end-results">End of search results</p>
               </>
             }
           />

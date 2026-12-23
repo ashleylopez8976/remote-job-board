@@ -1,7 +1,14 @@
 :root {
-  font-family: system-ui, sans-serif;
-  color: #172b3a;
-  background: #f3f7fa;
+  --background: #F5F4EE;
+  --card-background: #FDFCF8;
+  --border-color: #A3B4A8;
+  --accent-color: #1B5142;
+  --header-color: #0E3027;
+  --text-color: #25332D;
+
+  font-family: Arial, sans-serif;
+  color: var(--text-color);
+  background: var(--background);
   line-height: 1.6;
 }
 
@@ -40,7 +47,7 @@ h2 {
 }
 
 a {
-  color: #075985;
+  color: var(--header-color);
   text-underline-offset: 0.18em;
 }
 
@@ -99,4 +106,67 @@ button:hover {
 :focus-visible {
   outline: 3px solid #0369a1;
   outline-offset: 3px;
+}
+
+h1, h2, h3 {
+  font-family: Georgia, serif;
+  color: var(--header-color);
+}
+
+.brand-header {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  text-align: center;
+  padding: 2rem 1rem 3rem;
+  position: relative;
+  overflow: hidden;
+
+  background: linear-gradient(
+    to bottom,
+    rgba(14, 48, 39, 0.78) 0%,
+    rgba(14, 48, 39, 0.78) 90%,
+    var(--background) 100%
+  );
+}
+
+.brand-title {
+  font-family: Georgia, serif;
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  color: var(--background);
+  letter-spacing: 1px;
+  margin: 0;
+}
+
+.brand-subtitle {
+  font-family: Georgia, serif;
+  font-size: 1.75rem;
+  font-weight: 400;
+  color: var(--background);
+  margin-top: 0.5rem;
+}
+
+.brand-tagline {
+  font-size: 1.1rem;
+  font-style: italic;
+  letter-spacing: 1px;
+  color: #D4E2D7;
+  margin: 1rem 0 0;
+}
+
+.brand-header::after {
+  content: "";
+  position: absolute;
+  top: -25px;
+  right: -45px;
+  width: 320px;
+  height: 320px;
+  background: url("/network-globe.png") center / contain no-repeat;
+  opacity: 0.35;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, black 65%, transparent);
+}
+
+.brand-header > * {
+  position: relative;
+  z-index: 1;
 }
