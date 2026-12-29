@@ -56,7 +56,7 @@ function JobDetails({ jobs, savedJobs, loading, error, toggleSavedJob }) {
         {job.candidate_required_location || 'No location info provided'}
       </p>
       <p>{getShortDescription(job.description)}</p>
-      <p><a href={job.url}>Read the full listing on Remotive</a></p>
+      <p><a href={job.url}>Read the full listing on {job.source || 'Remotive'}</a></p>
       <button type="button" onClick={() => toggleSavedJob(job)}>
         {isSaved ? 'Remove from shortlist' : 'Save job'}
       </button>
