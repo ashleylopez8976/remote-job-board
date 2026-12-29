@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router-dom'
 import TrackerAuth from './TrackerAuth.jsx'
-import PasswordRecovery from './PasswordRecovery'
 import RemoteJobs from './RemoteJobs'
 import { fetchJobFeeds } from './jobFeeds'
 
@@ -184,6 +183,7 @@ export default function App() {
               />
             }
           />
+          <Route path="/tracker" element={<TrackerAuth />} />
         </Routes>
       </main>
     </BrowserRouter >
