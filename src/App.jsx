@@ -184,16 +184,6 @@ export default function App() {
               />
             }
           />
-          <Route path="/tracker" element={<TrackerAuth />} />
-          <Route
-            path="/forgot-password"
-            element={<PasswordRecovery key="forgot" />}
-          />
-
-          <Route
-            path="/reset-password"
-            element={<PasswordRecovery key="reset" reset />}
-          />
         </Routes>
       </main>
     </BrowserRouter >
