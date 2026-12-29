@@ -1,0 +1,26 @@
+.iq-board .iq-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: -.55rem 0 1.25rem;
+}
+.iq-board .iq-sources button {
+  font-size: .92rem;
+  padding: .48rem .85rem;
+  min-height: 38px;
+}
+.iq-board .iq-sources button[aria-pressed=false]:not(:hover):not(:focus-visible) {
+  color: var(--plum);
+  background: #fff;
+  border-color: #bfb4c5;
+}
+.iq-board .iq-source {
+  font-size: .9rem;
+  margin-top: .35rem;
+  color: #574c5c;
+}
+.iq-board .iq-source a { color: #295647; text-underline-offset: .15em; }
+.iq-board .iq-source a:hover { background: #eadcf1; }
+@media (max-width: 410px) {
+  .iq-board .iq-sources button { font-size:.85rem; padding:.45rem .55rem; }
+}

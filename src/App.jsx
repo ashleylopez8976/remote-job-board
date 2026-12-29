@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router-dom'
 import TrackerAuth from './TrackerAuth.jsx'
+import PasswordRecovery from './PasswordRecovery'
+import RemoteJobs from './RemoteJobs'
+import { fetchJobFeeds } from './jobFeeds'
 
 function getShortDescription(description) {
   const template = document.createElement('template')
@@ -81,17 +84,8 @@ export default function App() {
 
     async function loadJobs() {
       try {
-        const response = await fetch(
-          'https://remotive.com/api/remote-jobs?limit=10',
-          { signal: controller.signal }
-        )
-
-        if (!response.ok) {
-          throw new Error(`Request failed (${response.status})`)
-        }
-
-        const data = await response.json()
-        setJobs(data.jobs)
+        const listings = await fetchJobFeeds(controller.signal)
+        if (!controller.signal.aborted) setJobs(listings)
       } catch (error) {
         if (controller.signal.aborted) return
 
@@ -145,54 +139,13 @@ export default function App() {
           <Route
             path="/"
             element={
-              <>
-                <header className="brand-header">
-                <h1 className="brand-title">Remote IQ</h1>
-                <h2 className="brand-subtitle">Remote Job Board</h2>
-                <p className="brand-tagline">Search smarter. Work anywhere.</p>
-                </header>
-                <p>Browse work-from-home job listings from Remotive.</p>
-
-                <label htmlFor="job-search">Search by job title or company</label>
-                <input
-                  id="job-search"
-                  type="search"
-                  value={searchTerm}
-                  onChange={(event) => setSearchTerm(event.target.value)}
-                  placeholder="Try developer"
-                />
-
-                {loading && <p role="status">Loading jobs…</p>}
-                {error && <p role="alert">{error}</p>}
-
-                {!loading && !error && filteredJobs.length === 0 && (
-                  <p>No jobs found.</p>
-                )}
-
-                {filteredJobs.length > 0 && (
-                  <ul>
-                    {filteredJobs.map((job) => (
-                      <li key={job.id}>
-                        <h2>
-                          <Link to={`/jobs/${job.id}`}>{job.title}</Link>
-                        </h2>
-                        <p>{job.company_name}</p>
-                        <p>
-                          <strong>Pay:</strong>{' '}
-                          {job.salary?.trim() || 'No pay info provided'}
-                        </p>
-                        <p>{getShortDescription(job.description)}</p>
-                        <button type="button" onClick={() => toggleSavedJob(job)}>
-                          {savedJobs.some((savedJob) => savedJob.id === job.id)
-                            ? 'Remove from shortlist'
-                            : 'Save job'}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="end-results">End of search results</p>
-              </>
+              <RemoteJobs
+                jobs={jobs}
+                savedJobs={savedJobs}
+                toggleSavedJob={toggleSavedJob}
+                loading={loading}
+                error={error}
+              />
             }
           />
 
@@ -219,21 +172,30 @@ export default function App() {
               </section>
             }
           />
-<Route
-  path="/jobs/:id"
-  element={
-    <JobDetails
-      jobs={jobs}
-      savedJobs={savedJobs}
-      loading={loading}
-      error={error}
-      toggleSavedJob={toggleSavedJob}
-    />
-  }
-/>
-        <Route path="/tracker" element={<TrackerAuth />} />
+          <Route
+            path="/jobs/:id"
+            element={
+              <JobDetails
+                jobs={jobs}
+                savedJobs={savedJobs}
+                loading={loading}
+                error={error}
+                toggleSavedJob={toggleSavedJob}
+              />
+            }
+          />
+          <Route path="/tracker" element={<TrackerAuth />} />
+          <Route
+            path="/forgot-password"
+            element={<PasswordRecovery key="forgot" />}
+          />
+
+          <Route
+            path="/reset-password"
+            element={<PasswordRecovery key="reset" reset />}
+          />
         </Routes>
       </main>
-    </BrowserRouter>
+    </BrowserRouter >
   )
 }
